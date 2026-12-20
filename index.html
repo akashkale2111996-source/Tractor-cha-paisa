@@ -35,7 +35,7 @@
 
 <section id="expensePage" class="card hidden"><h2>⛽ खर्च नोंद</h2><button class="secondary" onclick="home()">← मुख्य मेनू</button><select id="expenseType"><option>डिझेल</option><option>दुरुस्ती</option><option>ऑइल / सर्व्हिसिंग</option><option>ड्रायव्हर खर्च</option><option>इतर</option></select><input id="expenseAmount" type="number" placeholder="खर्च ₹"><input id="expenseDate" type="date"><input id="expenseNote" placeholder="तपशील"><button onclick="saveExpense()">खर्च सेव्ह करा</button><div id="expenseList"></div></section>
 
-<section id="gpsPage" class="card hidden"><h2>🛰️ GPS शेतमोजणी</h2><button class="secondary" onclick="home()">← मुख्य मेनू</button><p class="hint">मोजणी अंदाजे आहे. अचूक सरकारी मोजणीसाठी अधिकृत सर्वेक्षण आवश्यक आहे.</p><div class="toolbar"><button id="satBtn" onclick="setMapType('satellite')">🛰️ Satellite</button><button id="normalBtn" class="secondary" onclick="setMapType('normal')">🗺️ Normal</button></div><button onclick="locate()">📍 माझे लोकेशन शोधा</button><div id="locStatus" class="stat">लोकेशन मिळालेले नाही.</div><div class="toolbar"><button onclick="startGPS()">चालत GPS सुरू</button><button class="danger" onclick="stopGPS()">थांबवा</button></div><div id="gpsResult" class="stat">GPS मोजणी सुरू नाही.</div><p class="hint">नकाशावर शेताच्या कोपऱ्यांवर टॅप करूनही मोजणी करू शकता.</p><div id="fieldMap"></div><div id="mapResult" class="stat">नकाशावर किमान ३ पॉइंट टाका.</div><button class="secondary" onclick="undoPoint()">शेवटचा पॉइंट काढा</button><button class="danger" onclick="clearPoints()">सर्व पॉइंट काढा</button><input id="fieldName" placeholder="शेत / गटाचे नाव"><input id="fieldFarmer" placeholder="शेतकऱ्याचे नाव"><input id="fieldVillage" placeholder="गाव"><button onclick="saveMeasure()">मोजणी सेव्ह करा</button><div id="measureList"></div></section>
+<section id="gpsPage" class="card hidden"><h2>🛰️ GPS शेतमोजणी</h2><button class="secondary" onclick="home()">← मुख्य मेनू</button><p class="hint">मोजणी अंदाजे आहे. अचूक सरकारी मोजणीसाठी अधिकृत सर्वेक्षण आवश्यक आहे.</p><div class="toolbar"><button id="satBtn" onclick="setMapType('satellite')">🛰️ Satellite</button><button id="normalBtn" class="secondary" onclick="setMapType('normal')">🗺️ Normal</button></div><button onclick="locate()">📍 माझे लोकेशन शोधा</button><div id="locStatus" class="stat">लोकेशन मिळालेले नाही.</div><div class="toolbar"><button onclick="startGPS()">चालत GPS सुरू</button><button class="danger" onclick="stopGPS()">थांबवा</button></div><div id="gpsResult" class="stat">GPS मोजणी सुरू नाही.</div><p class="hint">नकाशावर शेताच्या कोपऱ्यांवर टॅप करूनही मोजणी करू शकता.</p><div id="fieldMap"></div><div class="toolbar"><button type="button" onclick="zoomMapIn()">＋ झूम इन</button><button type="button" class="secondary" onclick="zoomMapOut()">－ झूम आऊट</button></div><div id="mapResult" class="stat">नकाशावर किमान ३ पॉइंट टाका.</div><button class="secondary" onclick="undoPoint()">शेवटचा पॉइंट काढा</button><button class="danger" onclick="clearPoints()">सर्व पॉइंट काढा</button><input id="fieldName" placeholder="शेत / गटाचे नाव"><input id="fieldFarmer" placeholder="शेतकऱ्याचे नाव"><input id="fieldVillage" placeholder="गाव"><button onclick="saveMeasure()">मोजणी सेव्ह करा</button><div id="measureList"></div></section>
 
 <section id="reportPage" class="card hidden"><h2>📊 व्यवसाय रिपोर्ट</h2><button class="secondary" onclick="home()">← मुख्य मेनू</button><div id="reportContent"></div><button onclick="shareReport()">WhatsApp रिपोर्ट शेअर करा</button></section>
 <section id="calendarPage" class="card hidden"><h2>📅 कामाचे नियोजन</h2><button class="secondary" onclick="home()">← मुख्य मेनू</button><input id="calDate" type="date"><input id="calTask" placeholder="काम / ग्राहक / ठिकाण"><button onclick="saveCalendar()">नियोजन सेव्ह करा</button><div id="calendarList"></div></section>
@@ -88,10 +88,46 @@ function shareReport(){let j=get('jobs'),p=get('payments'),e=get('expenses'),b=j
 function shareText(t){if(navigator.share)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
 function saveCalendar(){if(!$('calDate').value||!$('calTask').value.trim())return alert('तारीख आणि काम भरा');let a=get('calendar');a.push({id:Date.now(),date:$('calDate').value,task:$('calTask').value});put('calendar',a);renderCalendar()}
 function renderCalendar(){$('calendarList').innerHTML=get('calendar').sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="item">${esc(x.date)} — ${esc(x.task)}<button class="danger" onclick="del('calendar',${x.id},renderCalendar)">हटवा</button></div>`).join('')||'नियोजन नाही.'}
-const sqmGuntha=101.17141056;let map=null,baseSat=null,baseNormal=null,points=[],line=null,polygon=null,gpsPoints=[],watchId=null,gpsArea=null,mapArea=null,lastLocation=null;
-function setupMap(){if(!window.L)return;if(!map){map=L.map('fieldMap').setView([18.52,73.8567],15);baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});baseNormal=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});baseSat.addTo(map);map.on('click',e=>{points.push([e.latlng.lat,e.latlng.lng]);drawPoints()})}setTimeout(()=>map.invalidateSize(),200)}
+const sqmGuntha=101.17141056;let map=null,baseSat=null,baseNormal=null,points=[],line=null,polygon=null,gpsPoints=[],watchId=null,gpsArea=null,mapArea=null,lastLocation=null,locationMarker=null,locationWatchId=null,locationBestAccuracy=Infinity,locationTimer=null;
+function setupMap(){if(!window.L)return;if(!map){map=L.map('fieldMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true}).setView([18.52,73.8567],15);baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});baseNormal=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});baseSat.addTo(map);map.on('click',e=>{points.push([e.latlng.lat,e.latlng.lng]);drawPoints()})}setTimeout(()=>map.invalidateSize(),200)}
 function setMapType(t){setupMap();if(t==='satellite'){if(map.hasLayer(baseNormal))map.removeLayer(baseNormal);baseSat.addTo(map);$('satBtn').classList.add('active');$('normalBtn').classList.remove('active')}else{if(map.hasLayer(baseSat))map.removeLayer(baseSat);baseNormal.addTo(map);$('normalBtn').classList.add('active');$('satBtn').classList.remove('active')}}
-function locate(){setupMap();if(!navigator.geolocation)return alert('GPS उपलब्ध नाही');$('locStatus').textContent='लोकेशन शोधत आहे...';navigator.geolocation.getCurrentPosition(p=>{lastLocation=[p.coords.latitude,p.coords.longitude];$('locStatus').textContent=`लोकेशन: ${lastLocation[0].toFixed(6)}, ${lastLocation[1].toFixed(6)} • अचूकता ${Math.round(p.coords.accuracy)} मी.`;map.setView(lastLocation,18);L.marker(lastLocation).addTo(map).bindPopup('माझे लोकेशन').openPopup()},e=>$('locStatus').textContent='लोकेशन मिळाले नाही. फोनचे Location आणि Browser permission तपासा.',{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+function locate(){
+  setupMap();
+  if(!navigator.geolocation)return alert('GPS उपलब्ध नाही');
+  if(locationWatchId!==null)navigator.geolocation.clearWatch(locationWatchId);
+  if(locationTimer)clearTimeout(locationTimer);
+  locationBestAccuracy=Infinity;
+  $('locStatus').textContent='अधिक अचूक लोकेशन शोधत आहे… कृपया काही सेकंद थांबा.';
+  locationWatchId=navigator.geolocation.watchPosition(p=>{
+    const acc=p.coords.accuracy;
+    if(acc<locationBestAccuracy){
+      locationBestAccuracy=acc;
+      lastLocation=[p.coords.latitude,p.coords.longitude];
+      $('locStatus').textContent=`लोकेशन: ${lastLocation[0].toFixed(6)}, ${lastLocation[1].toFixed(6)} • अचूकता ±${Math.round(acc)} मी.`;
+      if(locationMarker)map.removeLayer(locationMarker);
+      locationMarker=L.marker(lastLocation).addTo(map).bindPopup('माझे लोकेशन • ±'+Math.round(acc)+' मी.');
+      map.setView(lastLocation,Math.max(map.getZoom(),18));
+      if(acc<=15){
+        navigator.geolocation.clearWatch(locationWatchId);locationWatchId=null;
+        if(locationTimer)clearTimeout(locationTimer);locationTimer=null;
+      }
+    }
+  },e=>{
+    $('locStatus').textContent='लोकेशन मिळाले नाही. फोनचे Location आणि Browser permission तपासा.';
+    if(locationWatchId!==null)navigator.geolocation.clearWatch(locationWatchId);
+    locationWatchId=null;
+    if(locationTimer)clearTimeout(locationTimer);locationTimer=null;
+  },{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  locationTimer=setTimeout(()=>{
+    if(locationWatchId!==null){navigator.geolocation.clearWatch(locationWatchId);locationWatchId=null;}
+    locationTimer=null;
+    if(lastLocation && locationBestAccuracy>15){
+      $('locStatus').textContent+= ' • अजून अचूकतेसाठी मोकळ्या जागेत थांबा; इमारती/झाडांमुळे GPS चुकू शकतो.';
+    }
+  },25000);
+}
+function zoomMapIn(){if(map)map.zoomIn();else setupMap();}
+function zoomMapOut(){if(map)map.zoomOut();else setupMap();}
 function startGPS(){if(!navigator.geolocation)return alert('GPS उपलब्ध नाही');if(watchId!==null)return;gpsPoints=[];gpsArea=null;$('gpsResult').textContent='GPS पॉइंट गोळा होत आहेत...';watchId=navigator.geolocation.watchPosition(p=>{let q=[p.coords.latitude,p.coords.longitude];if(p.coords.accuracy<30&&(!gpsPoints.length||distance(gpsPoints[gpsPoints.length-1],q)>2))gpsPoints.push(q);setupMap();if(gpsPoints.length>1){if(line)map.removeLayer(line);line=L.polyline(gpsPoints,{color:'#ff8c00'}).addTo(map)}$('gpsResult').textContent=`मोजणी सुरू • ${gpsPoints.length} पॉइंट • अचूकता ${Math.round(p.coords.accuracy)} मी.`},e=>{$('gpsResult').textContent='GPS त्रुटी. Location permission तपासा.';stopGPS()},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
 function stopGPS(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;if(gpsPoints.length<3){$('gpsResult').textContent='किमान ३ GPS पॉइंट आवश्यक.';return}gpsArea=calcArea(gpsPoints);$('gpsResult').innerHTML=areaText(gpsArea)}
 function distance(a,b){let r=x=>x*Math.PI/180,R=6371000,d1=r(b[0]-a[0]),d2=r(b[1]-a[1]),v=Math.sin(d1/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(d2/2)**2;return 2*R*Math.atan2(Math.sqrt(v),Math.sqrt(1-v))}
