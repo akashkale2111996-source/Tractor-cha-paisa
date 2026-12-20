@@ -42,11 +42,23 @@
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+window.addEventListener('error', function(e){
+  let box=document.getElementById('appError');
+  if(!box){box=document.createElement('div');box.id='appError';box.style.cssText='position:fixed;z-index:99999;bottom:8px;left:8px;right:8px;background:#fff0f0;color:#8b1d1d;border:1px solid #d88;padding:12px;border-radius:10px;font:14px Arial';document.body.appendChild(box);}
+  box.textContent='ॲपमध्ये त्रुटी: '+(e.message||'JavaScript लोड झाले नाही')+' (Line '+(e.lineno||'?')+')';
+});
 const pages=['login','register','home','ownerPage','tractorPage','customerPage','jobPage','paymentPage','expensePage','gpsPage','reportPage','calendarPage'];
 const $=id=>document.getElementById(id),get=(k,d=[])=>{try{return JSON.parse(localStorage.getItem('tcp_'+k)||JSON.stringify(d))}catch(e){return d}},put=(k,v)=>localStorage.setItem('tcp_'+k,JSON.stringify(v));
 function show(id){pages.forEach(p=>$(p).classList.add('hidden'));$(id).classList.remove('hidden')}
 function home(){show('home');refreshHome()}function openPage(id){show(id);({ownerPage:loadOwner,tractorPage:renderTractors,customerPage:renderCustomers,jobPage:prepJob,paymentPage:renderPayments,expensePage:renderExpenses,gpsPage:setupMap,reportPage:renderReport,calendarPage:renderCalendar}[id]||(()=>{}))()}
-function login(){if($('mobile').value.length!==10||!$('password').value)return alert('मोबाईल नंबर आणि पासवर्ड भरा');sessionStorage.tcp_login='1';sessionStorage.tcp_user=$('mobile').value;home()}
+function login(){
+  const mobile=$('mobile').value.trim(), password=$('password').value;
+  if(!/^\\d{10}$/.test(mobile)||!password)return alert('१० अंकी मोबाईल नंबर आणि पासवर्ड भरा');
+  const users=get('demoUsers',[]);
+  const user=users.find(x=>x.mobile===mobile && x.password===password);
+  if(!user)return alert('खाते सापडले नाही किंवा पासवर्ड चुकीचा आहे. आधी नवीन खाते तयार करा.');
+  sessionStorage.tcp_login='1';sessionStorage.tcp_user=mobile;home();
+}
 function register(){if(!$('regName').value.trim()||$('regMobile').value.length!==10||!$('regPass').value)return alert('सर्व माहिती भरा');let u=get('demoUsers',[]);if(u.some(x=>x.mobile===$('regMobile').value))return alert('हा मोबाईल आधी नोंदवला आहे');u.push({name:$('regName').value,mobile:$('regMobile').value,password:$('regPass').value});put('demoUsers',u);alert('Demo खाते तयार झाले. आता लॉगिन करा.');$('mobile').value=$('regMobile').value;show('login')}
 function logout(){sessionStorage.removeItem('tcp_login');show('login')}
 function refreshHome(){let jobs=get('jobs'),paid=get('payments').reduce((s,x)=>s+x.amount,0),due=jobs.reduce((s,x)=>s+x.total,0)-paid;$('summary').innerHTML=`कामे: <b>${jobs.length}</b>　एकूण भाडे: <b>₹${jobs.reduce((s,x)=>s+x.total,0).toFixed(2)}</b><br>जमा: <b>₹${paid.toFixed(2)}</b>　बाकी अंदाजे: <b>₹${Math.max(0,due).toFixed(2)}</b>`;let o=get('owner',{});$('welcome').textContent='नमस्कार '+(o.name||'👋')}
@@ -91,4 +103,5 @@ function saveMeasure(){let useGps=!!gpsArea,m=useGps?gpsArea:mapArea,p=useGps?gp
 function renderMeasures(){$('measureList').innerHTML='<h3>सेव्ह केलेल्या मोजण्या</h3>'+get('measures').map(x=>`<div class="item"><b>${esc(x.field)}</b> • ${esc(x.village)}<br>${esc(x.farmer)}<br>${(x.sqm/sqmGuntha/40).toFixed(4)} एकर • ${(x.sqm/sqmGuntha).toFixed(2)} गुंठे<br>${esc(x.source)} • ${esc(x.date)}</div>`).join('')||'मोजणी नोंद नाही.'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 if(sessionStorage.tcp_login==='1')home();
+window.__TCP_APP_READY__=true;
 </script></body></html>
