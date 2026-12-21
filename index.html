@@ -88,8 +88,8 @@ function shareReport(){let j=get('jobs'),p=get('payments'),e=get('expenses'),b=j
 function shareText(t){if(navigator.share)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
 function saveCalendar(){if(!$('calDate').value||!$('calTask').value.trim())return alert('तारीख आणि काम भरा');let a=get('calendar');a.push({id:Date.now(),date:$('calDate').value,task:$('calTask').value});put('calendar',a);renderCalendar()}
 function renderCalendar(){$('calendarList').innerHTML=get('calendar').sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="item">${esc(x.date)} — ${esc(x.task)}<button class="danger" onclick="del('calendar',${x.id},renderCalendar)">हटवा</button></div>`).join('')||'नियोजन नाही.'}
-const sqmGuntha=101.17141056;let map=null,baseSat=null,baseNormal=null,points=[],line=null,polygon=null,gpsPoints=[],watchId=null,gpsArea=null,mapArea=null,lastLocation=null,locationMarker=null,locationWatchId=null,locationBestAccuracy=Infinity,locationTimer=null;
-function setupMap(){if(!window.L)return;if(!map){map=L.map('fieldMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true}).setView([18.52,73.8567],15);baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});baseNormal=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});baseSat.addTo(map);map.on('click',e=>{points.push([e.latlng.lat,e.latlng.lng]);drawPoints()})}setTimeout(()=>map.invalidateSize(),200)}
+const sqmGuntha=101.17141056;let map=null,baseSat=null,baseNormal=null,points=[],line=null,polygon=null,gpsPoints=[],watchId=null,gpsArea=null,mapArea=null,lastLocation=null,locationMarker=null,locationLayer=null,locationWatchId=null,locationBestAccuracy=Infinity,locationTimer=null;
+function setupMap(){if(!window.L)return;if(!map){map=L.map('fieldMap',{zoomControl:true,scrollWheelZoom:true,doubleClickZoom:true}).setView([18.52,73.8567],15);locationLayer=L.layerGroup().addTo(map);baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});baseNormal=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});baseSat.addTo(map);map.on('click',e=>{points.push([e.latlng.lat,e.latlng.lng]);drawPoints()})}setTimeout(()=>map.invalidateSize(),200)}
 function setMapType(t){setupMap();if(t==='satellite'){if(map.hasLayer(baseNormal))map.removeLayer(baseNormal);baseSat.addTo(map);$('satBtn').classList.add('active');$('normalBtn').classList.remove('active')}else{if(map.hasLayer(baseSat))map.removeLayer(baseSat);baseNormal.addTo(map);$('normalBtn').classList.add('active');$('satBtn').classList.remove('active')}}
 function locate(){
   setupMap();
@@ -104,8 +104,9 @@ function locate(){
       locationBestAccuracy=acc;
       lastLocation=[p.coords.latitude,p.coords.longitude];
       $('locStatus').textContent=`लोकेशन: ${lastLocation[0].toFixed(6)}, ${lastLocation[1].toFixed(6)} • अचूकता ±${Math.round(acc)} मी.`;
-      if(locationMarker)map.removeLayer(locationMarker);
-      locationMarker=L.marker(lastLocation).addTo(map).bindPopup('माझे लोकेशन • ±'+Math.round(acc)+' मी.');
+      if(!locationLayer)locationLayer=L.layerGroup().addTo(map);
+      locationLayer.clearLayers();
+      locationMarker=L.marker(lastLocation).addTo(locationLayer).bindPopup('माझे लोकेशन • ±'+Math.round(acc)+' मी.');
       map.setView(lastLocation,Math.max(map.getZoom(),18));
       if(acc<=15){
         navigator.geolocation.clearWatch(locationWatchId);locationWatchId=null;
