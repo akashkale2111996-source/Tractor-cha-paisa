@@ -57,7 +57,7 @@ function shareCustomerStatement(m){
  const jobLines=jobs.map((j,i)=>`${i+1}. ${j.date||'-'} | ${j.tractor||'ट्रॅक्टर'} | ${Number(j.acres||0)} एकर ${Number(j.guntha||0)} गुंठे | ₹${(Number(j.total)||0).toFixed(2)}`).join('\\n')||'कामाची नोंद नाही';
  const payLines=payments.map((p,i)=>`${i+1}. ${p.date||'-'} | ₹${(Number(p.amount)||0).toFixed(2)} | व्यवहार: ${p.ref||'-'}`).join('\\n')||'पेमेंट नोंद नाही';
  const msg=`🚜 ट्रॅक्टरचा पैसा\n📒 ग्राहक खाते स्टेटमेंट\n\nग्राहक: ${c.name}\nमोबाईल: ${c.mobile}\nगाव: ${c.village||'-'}\nशेत/गट नंबर: ${c.farm||'-'}\n\n🧾 कामांची हिस्ट्री\n${jobLines}\n\n💰 पेमेंट हिस्ट्री\n${payLines}\n\nएकूण भाडे: ₹${bill.toFixed(2)}\nएकूण जमा: ₹${paid.toFixed(2)}\nबाकी रक्कम: ₹${due.toFixed(2)}\n\nधन्यवाद!`;
- const mobile=String(c.mobile||'').replace(/\\D/g,'');if(!/^\\d{10}$/.test(mobile))return alert('ग्राहकाचा योग्य मोबाईल नंबर उपलब्ध नाही.');
+ const mobile=String(c.mobile||'').replace(/\D/g,'');if(!/^\d{10}$/.test(mobile))return alert('ग्राहकाचा योग्य मोबाईल नंबर उपलब्ध नाही.');
  window.location.assign('https://wa.me/91'+mobile+'?text='+encodeURIComponent(msg));
 }
 function editCustomer(m){let c=get('customers').find(x=>x.mobile===m);if(!c)return;$('cName').value=c.name;$('cMobile').value=c.mobile;$('cVillage').value=c.village;$('cAddress').value=c.address;$('cFarm').value=c.farm;window.scrollTo(0,0)}
