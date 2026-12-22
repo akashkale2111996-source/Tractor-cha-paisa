@@ -13,7 +13,7 @@
 
 .customer-compact{min-width:0;font-size:14px}.customer-compact th,.customer-compact td{padding:10px 12px;white-space:normal}.customer-compact th:last-child,.customer-compact td:last-child{text-align:right;width:110px}.customer-name-link{width:auto;margin:0;padding:6px 0;background:transparent;color:#205c35;text-align:left;font-size:21px;font-weight:800;line-height:1.35;letter-spacing:.2px}.customer-name-link:active{text-decoration:underline}.customer-compact .due-cell{font-weight:700;color:#a93434;font-size:15px}.customer-folder h3{margin-top:12px}
 </style></head>
-<body><header><h1>🚜 ट्रॅक्टरचा पैसा</h1><p>भाडे • ग्राहक • ट्रॅक्टर • शेतमोजणी • जमा • बाकी</p></header>
+<body><header><h1>🚜 ट्रॅक्टरचा पैसा</h1><p>भाडे • ग्राहक • ट्रॅक्टर • शेतमोजणी • जमा • बाकी</p><p id="networkStatus" style="margin:8px 0 0;font-weight:bold">📶 इंटरनेट स्थिती तपासत आहे...</p></header>
 <main class="container">
 <section id="login" class="card"><h2>🔐 लॉगिन</h2><input id="mobile" maxlength="10" placeholder="मोबाईल नंबर"><input id="password" type="password" placeholder="पासवर्ड"><button onclick="login()">लॉगिन</button><button class="secondary" onclick="show('register')">नवीन खाते तयार करा</button><p class="small">सध्या या आवृत्तीत Demo लॉगिन आहे. Firebase जोडल्याशिवाय खाते/डेटा दुसऱ्या फोनवर sync होणार नाही.</p></section>
 <section id="register" class="card hidden"><h2>📝 नोंदणी</h2><input id="regName" placeholder="तुमचे नाव"><input id="regMobile" maxlength="10" placeholder="मोबाईल नंबर"><input id="regPass" type="password" placeholder="पासवर्ड"><button onclick="register()">नोंदणी करा</button><button class="secondary" onclick="show('login')">मागे</button></section>
@@ -38,6 +38,10 @@
 window.addEventListener('error',function(e){let box=document.getElementById('appError');if(!box){box=document.createElement('div');box.id='appError';box.style.cssText='position:fixed;z-index:99999;bottom:8px;left:8px;right:8px;background:#fff0f0;color:#8b1d1d;border:1px solid #d88;padding:12px;border-radius:10px;font:14px Arial';document.body.appendChild(box)}box.textContent='ॲपमध्ये त्रुटी: '+(e.message||'JavaScript लोड झाले नाही')+' (Line '+(e.lineno||'?')+')'});
 const pages=['login','register','home','ownerPage','tractorPage','customerPage','jobPage','paymentPage','expensePage','gpsPage','reportPage','calendarPage','servicePage','duePage','tractorReportPage','backupPage','ledgerPage'];
 const $=id=>document.getElementById(id),get=(k,d=[])=>{try{return JSON.parse(localStorage.getItem('tcp_'+k)||JSON.stringify(d))}catch(e){return d}},put=(k,v)=>localStorage.setItem('tcp_'+k,JSON.stringify(v));
+function updateNetworkStatus(){const el=$('networkStatus');if(!el)return;el.textContent=navigator.onLine?'🟢 ऑनलाइन — नोंदी मोबाईलमध्ये सेव्ह होत आहेत':'🔴 ऑफलाइन — नोंदी मोबाईलमध्ये सेव्ह होत आहेत';}
+window.addEventListener('online',updateNetworkStatus);window.addEventListener('offline',updateNetworkStatus);
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{const el=$('networkStatus');if(el)el.textContent+=' • ऑफलाइन कॅशे सुरू झाले नाही';}));}
+
 function show(id){pages.forEach(p=>$(p).classList.add('hidden'));$(id).classList.remove('hidden')}
 function home(){show('home');refreshHome()}function openPage(id){show(id);({ownerPage:loadOwner,tractorPage:renderTractors,customerPage:renderCustomers,jobPage:prepJob,paymentPage:renderPayments,expensePage:renderExpenses,gpsPage:setupMap,reportPage:renderReport,calendarPage:renderCalendar,servicePage:renderServices,duePage:renderDueList,tractorReportPage:renderTractorReport,expensePage:prepExpenses,ledgerPage:renderLedger}[id]||(()=>{}))()}
 function login(){const mobile=$('mobile').value.trim(),password=$('password').value;if(!/^\d{10}$/.test(mobile)||!password)return alert('१० अंकी मोबाईल नंबर आणि पासवर्ड भरा');const user=get('demoUsers',[]).find(x=>x.mobile===mobile&&x.password===password);if(!user)return alert('खाते सापडले नाही किंवा पासवर्ड चुकीचा आहे. आधी नवीन खाते तयार करा.');localStorage.setItem('tcp_login','1');localStorage.setItem('tcp_user',mobile);home()}
@@ -177,5 +181,5 @@ function shareJobBill(id){const j=get('jobs').find(x=>x.id===id);if(!j)return;co
 ग्राहकाचे एकूण बाकी: ₹${due.toFixed(2)}
 धन्यवाद!`;const n=String(j.customerMobile||'').replace(/\D/g,'');if(!/^\d{10}$/.test(n))return alert('ग्राहकाचा योग्य मोबाईल नंबर उपलब्ध नाही');window.location.href='https://wa.me/91'+n+'?text='+encodeURIComponent(msg)}
 
-runWeeklyAutoBackup();if(localStorage.getItem('tcp_login')==='1' && localStorage.getItem('tcp_user'))home();else show('login');window.__TCP_APP_READY__=true;
+updateNetworkStatus();runWeeklyAutoBackup();if(localStorage.getItem('tcp_login')==='1' && localStorage.getItem('tcp_user'))home();else show('login');window.__TCP_APP_READY__=true;
 </script></body></html>
